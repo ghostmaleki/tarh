@@ -3,7 +3,6 @@ import { GoogleGenAI, GenerateContentResponse } from "@google/genai";
 
 const MODEL_NAME = 'gemini-2.5-flash-image';
 
-// Utility to resize image to prevent 500 RPC errors (too large payload)
 async function resizeImage(base64Str: string, maxWidth = 1024, maxHeight = 1024): Promise<string> {
   return new Promise((resolve) => {
     const img = new Image();
@@ -28,8 +27,12 @@ async function resizeImage(base64Str: string, maxWidth = 1024, maxHeight = 1024)
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext('2d');
-      ctx?.drawImage(img, 0, 0, width, height);
-      resolve(canvas.toDataURL('image/jpeg', 0.8)); // Use JPEG 0.8 to save space
+      if (ctx) {
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, width, height);
+      }
+      resolve(canvas.toDataURL('image/jpeg', 0.85));
     };
   });
 }
@@ -45,28 +48,26 @@ export const generateFashionImage = async (
 ): Promise<string | null> => {
   const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
 
-  // Pre-process and resize images to ensure they pass the API limit
   const processedModel = modelImage ? await resizeImage(modelImage) : null;
   const processedShirt = shirtImage ? await resizeImage(shirtImage) : null;
   const processedPants = pantsImage ? await resizeImage(pantsImage) : null;
 
   const parts: any[] = [];
 
-  let prompt = `Role: Elite AI Fashion Photographer & Retoucher.
-  Objective: Create a single, high-end editorial fashion photograph.
+  const prompt = `Task: Professional AI Fashion Synthesis.
+  Output Style: High-end editorial photography, Vogue quality, 8k resolution, cinematic lighting.
   
-  STRICT FACE PRESERVATION PROTOCOL:
-  - If a model/person image is provided, you MUST map the clothing onto their body while keeping 100% of their original facial features, skin tone, and head structure.
-  - DO NOT generate a new face or modify the existing one unless the user explicitly uses the keyword "CHANGE FACE".
-  - Maintain the model's identity, especially if it's a known celebrity.
+  CORE RULE - IDENTITY PRESERVATION: 
+  - If a model image is provided, KEEP THE FACE, SKIN TONE, AND BONE STRUCTURE 100% IDENTICAL. 
+  - Seamlessly wrap the provided clothing items onto the model's body.
+  
+  COMPOSITION:
+  - Model Context: ${modelText || 'A professional fashion model in a neutral pose.'}
+  - Top/Shirt: ${shirtText || 'The shirt shown in the reference image, maintained in texture and fit.'}
+  - Bottom/Pants: ${pantsText || 'The pants/bottoms shown in the reference image.'}
+  - Environment/Vibe: ${generalText || 'Minimalist high-fashion studio, soft shadows.'}
 
-  SPECIFICATIONS:
-  - Model Context: ${modelText || 'A high-fashion professional model.'}
-  - Top/Shirt Details: ${shirtText || 'A designer shirt matching the provided visual reference.'}
-  - Bottom/Pants Details: ${pantsText || 'High-quality matching trousers/pants.'}
-  - Overall Atmosphere: ${generalText || 'Studio lighting, 8k, photorealistic, Vogue editorial style.'}
-
-  Instruction: Combine all visual parts into one seamless outfit on the model provided.`;
+  Instructions: Merge all visual elements into one cohesive masterpiece. Maintain realistic fabric physics and textures.`;
 
   parts.push({ text: prompt });
 
@@ -78,7 +79,9 @@ export const generateFashionImage = async (
     const response: GenerateContentResponse = await ai.models.generateContent({
       model: MODEL_NAME,
       contents: { parts },
-      config: { imageConfig: { aspectRatio: "3:4" } }
+      config: { 
+        imageConfig: { aspectRatio: "3:4" }
+      }
     });
 
     for (const part of response.candidates?.[0]?.content?.parts || []) {
@@ -86,7 +89,7 @@ export const generateFashionImage = async (
     }
     return null;
   } catch (error) {
-    console.error("Image generation error:", error);
+    console.error("AI Generation Error:", error);
     throw error;
   }
 };
@@ -98,7 +101,6 @@ export const editFashionImage = async (
 ): Promise<string | null> => {
   const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
 
-  // Resize images for reliability
   const processedOrig = await resizeImage(originalImage);
   const processedRef = referenceImage ? await resizeImage(referenceImage) : null;
 
@@ -111,11 +113,9 @@ export const editFashionImage = async (
   }
 
   parts.push({
-    text: `STRICT FACE PRESERVATION: You are modifying a fashion photo. KEEP THE MODEL'S FACE EXACTLY AS IS. 
-    Only apply changes to the clothing, environment, or requested objects. 
-    User Request: ${editInstruction}.
-    ${processedRef ? "Use the second image as a visual inspiration for textures or colors." : ""}
-    Quality: Professional color grading, realistic fabric physics, maintaining original model identity.`
+    text: `MODIFICATION REQUEST: ${editInstruction}.
+    CRITICAL: Preserve the model's facial features and identity perfectly. Only modify elements like clothing color, fabric type, lighting, or background.
+    ${processedRef ? "Use the provided reference image for material/color inspiration." : ""}`
   });
 
   try {
@@ -130,7 +130,7 @@ export const editFashionImage = async (
     }
     return null;
   } catch (error) {
-    console.error("Image editing error:", error);
+    console.error("AI Editing Error:", error);
     throw error;
   }
 };

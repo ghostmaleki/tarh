@@ -1,20 +1,23 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
 
-# Run and deploy your AI Studio app
+# Studio Nano - AI Fashion Designer
 
-This contains everything you need to run your app locally.
+A professional AI-powered fashion styling application that allows users to mix and match clothing items onto a model while preserving facial identity.
 
-View your app in AI Studio: https://ai.studio/apps/drive/14RIAvdH4l8N1Eh_XijcHK5XEmxS8vW6y
+## 🚀 Features
+- **Identity Preservation:** Keeps facial features 100% consistent.
+- **Smart Synthesis:** Uses Gemini 2.5 Flash Image for high-end rendering.
+- **Responsive UI:** Built with React, Tailwind CSS, and Framer-motion concepts.
+- **Smart Editing:** Modify generated results with natural language.
 
-## Run Locally
+## 🛠 Setup for Netlify
+1. Push this repository to GitHub.
+2. Connect the repository to Netlify.
+3. In Netlify Dashboard, go to **Site settings > Environment variables**.
+4. Add a new variable: `API_KEY` with your Google Gemini API Key.
+5. Deploy!
 
-**Prerequisites:**  Node.js
-
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## 🧪 Technologies
+- React (ESM via esm.sh)
+- @google/genai SDK
+- Tailwind CSS
+- FontAwesome Icons

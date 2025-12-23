@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 
 interface UploaderProps {
   id: string;
@@ -20,61 +20,71 @@ const Uploader: React.FC<UploaderProps> = ({
   onImageChange,
   onDescriptionChange
 }) => {
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
+  const [isDragging, setIsDragging] = useState(false);
+
+  const processFile = (file: File) => {
+    if (file && file.type.startsWith('image/')) {
       const reader = new FileReader();
-      reader.onloadend = () => {
-        onImageChange(reader.result as string);
-      };
+      reader.onloadend = () => onImageChange(reader.result as string);
       reader.readAsDataURL(file);
     }
   };
 
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    if (e.dataTransfer.files?.[0]) processFile(e.dataTransfer.files[0]);
+  };
+
   return (
-    <div className="glass-card p-6 rounded-2xl flex flex-col gap-4 border border-zinc-800 transition-all hover:border-indigo-500/50">
+    <div 
+      className={`glass p-5 rounded-3xl flex flex-col gap-4 border transition-all duration-300 ${
+        isDragging ? 'border-violet-500 bg-violet-500/5' : 'border-white/5'
+      }`}
+      onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+      onDragLeave={() => setIsDragging(false)}
+      onDrop={handleDrop}
+    >
       <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-full bg-indigo-500/20 flex items-center justify-center text-indigo-400">
-          <i className={`fas ${icon} text-lg`}></i>
+        <div className="w-10 h-10 rounded-xl bg-violet-500/10 flex items-center justify-center text-violet-400">
+          <i className={`fas ${icon}`}></i>
         </div>
-        <h3 className="text-lg font-bold text-zinc-100">{title}</h3>
+        <h3 className="text-sm font-bold uppercase tracking-wider">{title}</h3>
       </div>
 
-      <div 
-        className={`relative aspect-[3/4] rounded-xl border-2 border-dashed overflow-hidden group transition-colors ${
-          image ? 'border-transparent' : 'border-zinc-700 hover:border-zinc-500'
-        }`}
-      >
+      <div className="relative aspect-[4/5] rounded-2xl overflow-hidden bg-black/40 border border-zinc-800/50 group">
         {image ? (
           <>
             <img src={image} className="w-full h-full object-cover" alt={title} />
-            <button 
-              onClick={() => onImageChange(null)}
-              className="absolute top-2 left-2 w-8 h-8 rounded-full bg-red-500/80 text-white flex items-center justify-center hover:bg-red-600 transition-colors"
-            >
-              <i className="fas fa-times"></i>
-            </button>
+            <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-sm">
+              <button 
+                onClick={() => onImageChange(null)}
+                className="w-10 h-10 rounded-full bg-red-500 text-white flex items-center justify-center hover:scale-110 transition-transform"
+              >
+                <i className="fas fa-trash-alt"></i>
+              </button>
+            </div>
           </>
         ) : (
           <label className="absolute inset-0 flex flex-col items-center justify-center cursor-pointer p-4 text-center">
-            <i className="fas fa-cloud-upload-alt text-3xl text-zinc-500 mb-2 group-hover:scale-110 transition-transform"></i>
-            <span className="text-sm text-zinc-400 font-light">
-              تصویر را اینجا بکشید یا کلیک کنید
-            </span>
-            <input type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
+            <i className={`fas fa-cloud-upload-alt text-3xl mb-3 ${isDragging ? 'text-violet-400 scale-125' : 'text-zinc-600'} transition-all`}></i>
+            <span className="text-xs text-zinc-400 font-medium">آپلود یا رها کردن تصویر</span>
+            <input 
+              type="file" 
+              accept="image/*" 
+              onChange={(e) => e.target.files?.[0] && processFile(e.target.files[0])} 
+              className="hidden" 
+            />
           </label>
         )}
       </div>
 
-      <div className="space-y-2">
-        <label className="text-xs text-zinc-400 font-bold uppercase tracking-wider">توضیحات و جزئیات</label>
-        <textarea
-          value={description}
-          onChange={(e) => onDescriptionChange(e.target.value)}
-          placeholder={`توضیحات`}
-          className="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 min-h-[80px] text-zinc-200 resize-none transition-all"
-        />
-      </div>
+      <textarea
+        value={description}
+        onChange={(e) => onDescriptionChange(e.target.value)}
+        placeholder="توضیحات اختیاری..."
+        className="w-full bg-black/20 border border-zinc-800 rounded-xl p-3 text-xs focus:outline-none focus:ring-1 focus:ring-violet-500/50 min-h-[60px] text-zinc-300 resize-none"
+      />
     </div>
   );
 };
